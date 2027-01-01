@@ -43,10 +43,12 @@ body:
     attributes:
       label: What happened instead
       description: >-
-        For playback problems, run Mote with `MOTE_MPV_LOG=all=v` and
+        For playback problems, run Mote with `MOTE_MPV_LOG=all=info` and
         include the end of its output. On Windows, include
         `%LOCALAPPDATA%\mote\mote.log`, and for a crash the "Application
         Error" entry in Event Viewer (Windows Logs → Application), which
-        says what crashed. Screenshots help too.
+        says what crashed. Screenshots help too. Before you paste a log, take
+        out your access token: Mote 0.8.1 and older print it, after `Token=`
+        or `ApiKey=`. Logs also have your server's address.
     validations:
       required: true

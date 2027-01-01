@@ -10,7 +10,8 @@ use std::io::Write;
 use std::os::unix::fs::{DirBuilderExt, OpenOptionsExt};
 use std::path::PathBuf;
 
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+/// The Jellyfin sign-in. Without `Debug`, which would print the token
+#[derive(Clone, Default, Serialize, Deserialize)]
 pub struct Session {
     pub server: String,
     pub user_id: String,
@@ -18,8 +19,9 @@ pub struct Session {
     pub token: String,
 }
 
-/// The Seerr sign-in, for requesting what isn't in the library
-#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+/// The Seerr sign-in, for requesting what isn't in the library. Without
+/// `Debug`, which would print the cookie
+#[derive(Clone, Default, Serialize, Deserialize)]
 pub struct SeerrSession {
     pub url: String,
     /// Seerr's session cookie (not the password)

@@ -4,6 +4,8 @@
 use std::ffi::{CStr, CString, c_char, c_int, c_void};
 use std::ptr;
 
+mod log;
+
 #[repr(C)]
 struct MpvHandle {
     _private: [u8; 0],
@@ -39,6 +41,14 @@ struct RawEventEndFile {
 }
 
 #[repr(C)]
+struct RawEventLogMessage {
+    prefix: *const c_char,
+    level: *const c_char,
+    text: *const c_char,
+    log_level: c_int,
+}
+
+#[repr(C)]
 struct RenderParam {
     kind: c_int,
     data: *mut c_void,
@@ -65,6 +75,8 @@ unsafe extern "C" {
     fn mpv_create() -> *mut MpvHandle;
     fn mpv_initialize(ctx: *mut MpvHandle) -> c_int;
     fn mpv_terminate_destroy(ctx: *mut MpvHandle);
+    fn mpv_create_client(ctx: *mut MpvHandle, name: *const c_char) -> *mut MpvHandle;
+    fn mpv_destroy(ctx: *mut MpvHandle);
     fn mpv_set_option_string(
         ctx: *mut MpvHandle,
         name: *const c_char,
@@ -84,6 +96,7 @@ unsafe extern "C" {
         name: *const c_char,
         format: c_int,
     ) -> c_int;
+    fn mpv_request_log_messages(ctx: *mut MpvHandle, min_level: *const c_char) -> c_int;
     fn mpv_wait_event(ctx: *mut MpvHandle, timeout: f64) -> *mut RawEvent;
     fn mpv_set_wakeup_callback(ctx: *mut MpvHandle, cb: Option<Callback>, d: *mut c_void);
     fn mpv_error_string(error: c_int) -> *const c_char;
@@ -156,11 +169,14 @@ const FORMAT_DOUBLE: c_int = 5;
 
 const EVENT_NONE: c_int = 0;
 const EVENT_SHUTDOWN: c_int = 1;
+const EVENT_LOG_MESSAGE: c_int = 2;
 const EVENT_START_FILE: c_int = 6;
 const EVENT_END_FILE: c_int = 7;
 const EVENT_FILE_LOADED: c_int = 8;
 const EVENT_PLAYBACK_RESTART: c_int = 21;
 const EVENT_PROPERTY_CHANGE: c_int = 22;
+
+const LOG_LEVEL_INFO: c_int = 40;
 
 const RENDER_PARAM_INVALID: c_int = 0;
 const RENDER_PARAM_API_TYPE: c_int = 1;
@@ -251,8 +267,10 @@ pub struct Mpv {
     wakeup: *mut Box<dyn Fn() + Send>,
 }
 
+/// Errors name what failed but leave out its value, which can be a sign-in.
 impl Mpv {
     /// Create and initialize mpv with the given options (set before init).
+    /// It prints nothing itself: see `print_log`.
     pub fn new(options: &[(&str, &str)]) -> Result<Mpv, String> {
         let handle = unsafe { mpv_create() };
         if handle.is_null() {
@@ -266,10 +284,14 @@ impl Mpv {
             let (n, v) = (cstring(name), cstring(value));
             check(
                 unsafe { mpv_set_option_string(handle, n.as_ptr(), v.as_ptr()) },
-                &format!("option {name}={value}"),
+                &format!("option {name}"),
             )?;
         }
         check(unsafe { mpv_initialize(handle) }, "mpv_initialize")?;
+        // They'd have the Jellyfin token in them. Set here, not with the
+        // options, which an mpv.conf goes over
+        mpv.set("terminal", "no")?;
+        mpv.set("log-file", "")?;
         Ok(mpv)
     }
 
@@ -277,7 +299,7 @@ impl Mpv {
         let (n, v) = (cstring(name), cstring(value));
         check(
             unsafe { mpv_set_property_string(self.handle, n.as_ptr(), v.as_ptr()) },
-            &format!("set {name}={value}"),
+            &format!("set {name}"),
         )
     }
 
@@ -527,4 +549,33 @@ pub fn current_framebuffer() -> (i32, i32, i32) {
         get(GL_VIEWPORT, viewport.as_mut_ptr());
     }
     (fbo, viewport[2], viewport[3])
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn errors_leave_out_values() {
+        const SECRET: &str = "not-a-token";
+        let error = Mpv::new(&[("no-such-option", SECRET)]).err().unwrap();
+        assert!(error.starts_with("option no-such-option: "), "{error}");
+        assert!(!error.contains(SECRET), "{error}");
+
+        let mpv = Mpv::new(&[("config", "no"), ("vo", "null"), ("ao", "null")]).unwrap();
+        for (error, what) in [
+            (
+                mpv.set("no-such-property", SECRET),
+                "set no-such-property: ",
+            ),
+            (
+                mpv.command(&["no-such-command", SECRET]),
+                "no-such-command: ",
+            ),
+        ] {
+            let error = error.unwrap_err();
+            assert!(error.starts_with(what), "{error}");
+            assert!(!error.contains(SECRET), "{error}");
+        }
+    }
 }

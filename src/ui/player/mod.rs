@@ -298,15 +298,20 @@ fn start_mpv(volume: f64) -> Result<Mpv, String> {
         ("audio-fallback-to-null", "yes"),
         ("user-agent", &user_agent),
         ("volume", &volume),
+        ("terminal", "no"),
     ];
-    match &log_level {
-        Some(level) => options.extend([("terminal", "yes"), ("msg-level", level.as_str())]),
-        None => options.push(("terminal", "no")),
+    if let Some(level) = &log_level {
+        options.push(("msg-level", level));
     }
     // For debugging: MOTE_MPV_OPTIONS="sid=1,hwdec=no"
     let extra = std::env::var("MOTE_MPV_OPTIONS").unwrap_or_default();
     options.extend(extra.split(',').filter_map(|kv| kv.split_once('=')));
     let mpv = Mpv::new(&options)?;
+    if log_level.is_some()
+        && let Err(e) = mpv.print_log()
+    {
+        eprintln!("mpv: {e}");
+    }
     // Mote draws the second subtitles (see stacking): mpv decodes them.
     // Set once started: an older mpv without the option would fail to start
     let _ = mpv.set("secondary-sub-visibility", "no");

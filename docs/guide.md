@@ -136,11 +136,16 @@ only does once.
 - **Playback stutters**: Mote streams the original file, so playing it needs
   as much bandwidth as the file's bitrate, from the server's upload to your
   connection. A 4K remux can need 60–100 Mbit/s.
-- **Nothing plays, or the wrong tracks**: `MOTE_MPV_LOG=all=v mote` prints
-  mpv's log, and `MOTE_MPV_OPTIONS="hwdec=no,sid=1"` passes it options of
-  your own (or put them in `mpv.conf`). On Windows, started from its icon,
+- **Nothing plays, or the wrong tracks**: `MOTE_MPV_LOG=all=info mote`
+  prints mpv's log (`all=v` for more of it), and
+  `MOTE_MPV_OPTIONS="hwdec=no,sid=1"` passes it options of your own (or put
+  them in `mpv.conf`; Mote turns `terminal` and `log-file` off, as mpv would
+  write your access token with them). On Windows, started from its icon,
   Mote writes its messages and mpv's warnings to
   `%LOCALAPPDATA%\mote\mote.log` instead. Please include the log when you
-  [report a problem](https://github.com/JoaoTRoxo/mote/issues).
+  [report a problem](https://github.com/JoaoTRoxo/mote/issues), but first
+  check that your access token isn't in it: Mote takes it out, but 0.8.1 and
+  older print it, after `Token=` or `ApiKey=`. The log also has your server's
+  address.
 - **Windows says it protected your PC**: Mote isn't signed. Choose More
   info, then Run anyway.

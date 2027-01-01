@@ -1,5 +1,6 @@
-# Formatting, Clippy, the tests, the oldest supported Rust, and the desktop
-# entry and AppStream metadata. Called by CI and Release.
+# File sizes, the repository's invariants, formatting, Clippy, the tests, the
+# oldest supported Rust, and the desktop entry and AppStream metadata. Called
+# by CI and Release.
 name: Checks
 
 on:
@@ -20,10 +21,14 @@ jobs:
         run: |
           apt-get update
           apt-get install --no-install-recommends --yes \
-            ca-certificates curl gcc git libc6-dev pkg-config \
+            ca-certificates curl gcc git libc6-dev pkg-config python3 \
             libgtk-4-dev libadwaita-1-dev libmpv-dev appstream desktop-file-utils
       - name: Check out source
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check source size
+        run: scripts/check-source-size.sh
+      - name: Check repository invariants
+        run: scripts/check-repo-invariants.py
       - name: Install rustup
         run: |
           curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
