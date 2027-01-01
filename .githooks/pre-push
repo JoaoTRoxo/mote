@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+
+set -euo pipefail
+
+cd "$(git rev-parse --show-toplevel)"
+
+./scripts/check-source-size.sh
+./scripts/check-repo-invariants.py
+cargo fmt --all -- --check
+cargo clippy --all-targets --all-features --locked -- -D warnings
