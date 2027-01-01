@@ -235,7 +235,8 @@ struct ItemList {
     items: Vec<Item>,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+/// Without `Debug`, which would print the token
+#[derive(Clone, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 pub struct AuthResult {
     pub access_token: String,
@@ -249,7 +250,8 @@ pub struct User {
     pub name: String,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+/// Without `Debug`, which would print the secret, good for a sign-in
+#[derive(Clone, Deserialize)]
 #[serde(rename_all = "PascalCase")]
 pub struct QuickConnect {
     pub authenticated: bool,
